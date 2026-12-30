@@ -1,0 +1,8 @@
+{
+    "id": "framing_detect_demo",
+    "name": "Framing Detect Demo",
+    "version": "1.0.0",
+    "description": "Demo for local shot-framing classification: async full-body, partial-body, and close-up detection with live progress and model release.",
+    "entry": "main.py",
+    "dependencies": []
+}

@@ -1,5 +1,10 @@
 # `evoto.export`
 
+!!! tip "Deleting images after an export"
+
+    To delete images from Evoto once their exports have finished, follow
+    [Export with presets, then delete the images](../guides/deleting-images.md#5-export-with-presets-then-delete-the-images-from-evoto).
+
 ## Preset preparation and task acceptance
 
 `start_with_custom()` and `start_with_export_preset()` prepare all regular

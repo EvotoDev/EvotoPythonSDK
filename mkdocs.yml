@@ -128,6 +128,7 @@ nav:
   - Home: index.md
   - Getting Started: getting-started.md
   - Guides:
+      - Deleting images and projects: guides/deleting-images.md
       - Threading model: guides/threading-model.md
       - Connection handshake: guides/connection-handshake.md
       - Silent mode: guides/silent-mode.md
@@ -149,6 +150,7 @@ nav:
       - evoto.culling: api/culling.md
       - evoto.edit: api/edit.md
       - evoto.face: api/face.md
+      - evoto.framing: api/framing.md
       - evoto.host: api/host.md
   # Guides filled in by Phase 4:
   # - Guides:

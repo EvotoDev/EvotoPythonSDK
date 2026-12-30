@@ -236,6 +236,41 @@ class FaceCmd:
     DETECT_CANCELED = "face.detect.canceled"
 
 
+class FramingCmd:
+    """framing.* domain commands and event names.
+
+    Wraps the host-side local shot-framing detector, classifying each image as
+    ``full_body``, ``partial_body``, ``close_up`` or ``unassigned`` without
+    network requests. Both model preparation and detection are asynchronous:
+    commands return as soon as the host accepts the request, and outcomes
+    arrive through events.
+
+    Model side: :attr:`LOAD_MODEL` is confirmed by :attr:`MODEL_LOADED` /
+    :attr:`MODEL_FAILED`, :attr:`MODEL_STATUS` can be polled at any time, and
+    :attr:`UNLOAD_MODEL` releases the local model memory when idle.
+
+    Detect side: :attr:`DETECT` returns a ``task_id`` and finishes with
+    :attr:`DETECT_COMPLETED`, :attr:`DETECT_FAILED` or :attr:`DETECT_CANCELED`.
+    Use :attr:`DETECT_STATUS` to query a task and :attr:`CANCEL_DETECT` to stop
+    it on the next image boundary. Only one detect task runs at a time.
+    """
+    LOAD_MODEL = "framing.loadModel"
+    MODEL_STATUS = "framing.modelStatus"
+    UNLOAD_MODEL = "framing.unloadModel"
+    DETECT = "framing.detect"
+    DETECT_STATUS = "framing.detectStatus"
+    CANCEL_DETECT = "framing.cancelDetect"
+
+    MODEL_LOADING = "framing.model.loading"
+    MODEL_LOADED = "framing.model.loaded"
+    MODEL_FAILED = "framing.model.failed"
+    DETECT_STARTED = "framing.detect.started"
+    DETECT_PROGRESS = "framing.detect.progress"
+    DETECT_COMPLETED = "framing.detect.completed"
+    DETECT_FAILED = "framing.detect.failed"
+    DETECT_CANCELED = "framing.detect.canceled"
+
+
 class EditCmd:
     """edit.* domain commands."""
     STATUS = "edit.status"

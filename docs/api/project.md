@@ -1,5 +1,12 @@
 # `evoto.project`
 
+!!! warning "Before you delete"
+
+    `project.delete()` moves the project to the Evoto Recycle Bin and keeps
+    most of its cache.
+    See [Deleting images and projects](../guides/deleting-images.md) for what
+    each option removes and for examples you can run.
+
 Use `project.switch(project_id)` to ask the host UI to open a project in the
 Library. The host rejects the request if a modal dialog or popup is open. The
 call returns `status="pending"` after the host accepts the request; listen to

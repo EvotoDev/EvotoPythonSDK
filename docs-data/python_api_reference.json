@@ -1875,6 +1875,406 @@
       "subtitle": "Load the face detect model asynchronously, then detect face boxes, age, gender and glasses on library images. Reached as ``evoto.face``.",
       "title": "FaceAPI - Standalone Face Detection"
     },
+    "FramingAPI": {
+      "demo_key": "framing_detect_demo",
+      "import_path": "evoto.framing",
+      "methods": [
+        {
+          "brief": "Ask the running framing detect task to stop.",
+          "example": "",
+          "kind": "method",
+          "name": "cancel_detect",
+          "params": [
+            [
+              "task_id",
+              "str | None",
+              "None",
+              "Task to cancel. Omit to cancel whatever is running."
+            ],
+            [
+              "timeout",
+              "float",
+              "10.0",
+              "RPC timeout in seconds."
+            ]
+          ],
+          "returns": "Payload with ``task_id``, ``accepted`` and ``status``. ``accepted`` is False when the task had already finished, which is not an error.",
+          "signature": "evoto.framing.cancel_detect(task_id: str | None = None, *, timeout: float = 10.0) -> FramingTaskState"
+        },
+        {
+          "brief": "Start a framing detect task and return immediately with its ``task_id``.",
+          "example": "",
+          "kind": "method",
+          "name": "detect",
+          "params": [
+            [
+              "image_ids",
+              "list[int] | None",
+              "None",
+              "Image IDs to classify. Takes priority over the project arguments."
+            ],
+            [
+              "project_id",
+              "int | None",
+              "None",
+              "Classify every non-deleted image of this project. Also serves as the fallback when no project is active."
+            ],
+            [
+              "use_current_project",
+              "bool",
+              "False",
+              "Prefer the active project over ``project_id``. If none is active and no image IDs or fallback are supplied, the host returns a 400 error."
+            ],
+            [
+              "auto_load_model",
+              "bool",
+              "True",
+              "Prepare the model on demand when it is not ready. Pass False to fail fast with a 412 error instead. Note the on-demand load happens inside the task, so any preparation cost counts towards the task, not towards this call."
+            ],
+            [
+              "timeout",
+              "float",
+              "30.0",
+              "RPC timeout in seconds for the acceptance reply only."
+            ]
+          ],
+          "returns": "Payload with ``task_id``, ``accepted``, ``project_id``, ``status`` and ``requested_count``. ``accepted`` is False when the request resolved to zero images, in which case ``status`` is already ``completed`` and no events will follow.",
+          "signature": "evoto.framing.detect(*, image_ids: list[int] | None = None, project_id: int | None = None, use_current_project: bool = False, auto_load_model: bool = True, timeout: float = 30.0) -> FramingTaskState"
+        },
+        {
+          "brief": "Start a framing detect task and block until it ends.",
+          "example": "",
+          "kind": "method",
+          "name": "detect_and_wait",
+          "params": [
+            [
+              "image_ids",
+              "list[int] | None",
+              "None",
+              "Image IDs to classify. Takes priority over the project arguments."
+            ],
+            [
+              "project_id",
+              "int | None",
+              "None",
+              "Classify every non-deleted image of this project. Also serves as the fallback when no project is active."
+            ],
+            [
+              "use_current_project",
+              "bool",
+              "False",
+              "Prefer the active project over ``project_id``."
+            ],
+            [
+              "auto_load_model",
+              "bool",
+              "True",
+              "Prepare the model on demand when it is not ready."
+            ],
+            [
+              "include_results",
+              "bool",
+              "True",
+              "Fetch the per-image rows for the returned state."
+            ],
+            [
+              "on_image",
+              "Callable[[FramingImageResult], None] | None",
+              "None",
+              "Optional per-image :class:`FramingImageResult` callback, invoked as each image is classified."
+            ],
+            [
+              "on_progress",
+              "Callable[[dict], None] | None",
+              "None",
+              "Optional ``framing.detect.progress`` callback."
+            ],
+            [
+              "timeout",
+              "float",
+              "3600.0",
+              "Maximum seconds to wait for the task to finish."
+            ]
+          ],
+          "returns": "The final :class:`FramingTaskState`.",
+          "signature": "evoto.framing.detect_and_wait(*, image_ids: list[int] | None = None, project_id: int | None = None, use_current_project: bool = False, auto_load_model: bool = True, include_results: bool = True, on_image: Callable[[FramingImageResult], None] | None = None, on_progress: Callable[[dict], None] | None = None, timeout: float = 3600.0) -> FramingTaskState"
+        },
+        {
+          "brief": "Return the overall state and bucket counts of a framing detect task.",
+          "example": "",
+          "kind": "method",
+          "name": "detect_status",
+          "params": [
+            [
+              "task_id",
+              "str | None",
+              "None",
+              "Task to query. Omit to query the task the host is running right now, or the most recent one if none is running."
+            ],
+            [
+              "include_results",
+              "bool",
+              "False",
+              "Also return the per-image rows classified so far. Off by default because a large project yields thousands of rows."
+            ],
+            [
+              "timeout",
+              "float",
+              "10.0",
+              "RPC timeout in seconds."
+            ]
+          ],
+          "returns": "A :class:`FramingTaskState` with ``task_id``, ``project_id`` (-1 for explicit image IDs), ``status`` and ``success``. Only ``completed`` sets ``success`` to True, even if some images failed. ``requested_count`` equals ``total``. Progress fields include ``completed_count``, ``success_count``, ``failed_count``, ``progress``, ``framing_counts``, ``cancel_requested`` and ``elapsed_ms``. ``error_message`` appears only for a non-empty task error. ``results`` appears only when ``include_results=True``.",
+          "signature": "evoto.framing.detect_status(task_id: str | None = None, *, include_results: bool = False, timeout: float = 10.0) -> FramingTaskState"
+        },
+        {
+          "brief": "Return True when the framing model is ready to serve :meth:`detect`.",
+          "example": "",
+          "kind": "method",
+          "name": "is_model_ready",
+          "params": [
+            [
+              "timeout",
+              "float",
+              "10.0",
+              "RPC timeout in seconds."
+            ]
+          ],
+          "returns": "The ``ready`` flag of :meth:`model_status`, so False covers ``unloaded``, ``loading`` and ``failed`` alike.",
+          "signature": "evoto.framing.is_model_ready(*, timeout: float = 10.0) -> bool"
+        },
+        {
+          "brief": "Request an asynchronous framing model preparation.",
+          "example": "",
+          "kind": "method",
+          "name": "load_model",
+          "params": [
+            [
+              "model_folder",
+              "str | None",
+              "None",
+              "Resource path holding the detection model. Omit to use the host's own resource path, which is what production plugins want."
+            ],
+            [
+              "timeout",
+              "float",
+              "30.0",
+              "RPC timeout in seconds for the acceptance reply only."
+            ]
+          ],
+          "returns": "A :class:`FramingModelState` with ``status``, ``ready`` and ``model_folder`` at reply time. ``accepted`` indicates whether this call started a load task. ``error_message`` is always present and is empty when there is no error.",
+          "signature": "evoto.framing.load_model(*, model_folder: str | None = None, timeout: float = 30.0) -> FramingModelState"
+        },
+        {
+          "brief": "Return the current framing model state.",
+          "example": "",
+          "kind": "method",
+          "name": "model_status",
+          "params": [
+            [
+              "timeout",
+              "float",
+              "10.0",
+              "RPC timeout in seconds."
+            ]
+          ],
+          "returns": "Payload with ``status`` (one of :class:`evoto.core.api_fields.FramingModelStatusValue`), ``ready``, ``model_folder`` and ``error_message``. The folder is empty while unloaded. The error message is empty when there is no error.",
+          "signature": "evoto.framing.model_status(*, timeout: float = 10.0) -> FramingModelState"
+        },
+        {
+          "brief": "Subscribe to ``framing.detect.canceled``.",
+          "example": "",
+          "kind": "method",
+          "name": "on_detect_canceled",
+          "params": [
+            [
+              "callback",
+              "Callable[[dict], None]",
+              "required",
+              ""
+            ]
+          ],
+          "returns": "None",
+          "signature": "evoto.framing.on_detect_canceled(callback: Callable[[dict], None]) -> None"
+        },
+        {
+          "brief": "Subscribe to ``framing.detect.completed``.",
+          "example": "",
+          "kind": "method",
+          "name": "on_detect_completed",
+          "params": [
+            [
+              "callback",
+              "Callable[[dict], None]",
+              "required",
+              ""
+            ]
+          ],
+          "returns": "None",
+          "signature": "evoto.framing.on_detect_completed(callback: Callable[[dict], None]) -> None"
+        },
+        {
+          "brief": "Subscribe to ``framing.detect.failed``.",
+          "example": "",
+          "kind": "method",
+          "name": "on_detect_failed",
+          "params": [
+            [
+              "callback",
+              "Callable[[dict], None]",
+              "required",
+              ""
+            ]
+          ],
+          "returns": "None",
+          "signature": "evoto.framing.on_detect_failed(callback: Callable[[dict], None]) -> None"
+        },
+        {
+          "brief": "Subscribe to ``framing.detect.progress``.",
+          "example": "",
+          "kind": "method",
+          "name": "on_detect_progress",
+          "params": [
+            [
+              "callback",
+              "Callable[[dict], None]",
+              "required",
+              ""
+            ]
+          ],
+          "returns": "None",
+          "signature": "evoto.framing.on_detect_progress(callback: Callable[[dict], None]) -> None"
+        },
+        {
+          "brief": "Subscribe to ``framing.detect.started``.",
+          "example": "",
+          "kind": "method",
+          "name": "on_detect_started",
+          "params": [
+            [
+              "callback",
+              "Callable[[dict], None]",
+              "required",
+              ""
+            ]
+          ],
+          "returns": "None",
+          "signature": "evoto.framing.on_detect_started(callback: Callable[[dict], None]) -> None"
+        },
+        {
+          "brief": "Subscribe to ``framing.model.failed``.",
+          "example": "",
+          "kind": "method",
+          "name": "on_model_failed",
+          "params": [
+            [
+              "callback",
+              "Callable[[dict], None]",
+              "required",
+              ""
+            ]
+          ],
+          "returns": "None",
+          "signature": "evoto.framing.on_model_failed(callback: Callable[[dict], None]) -> None"
+        },
+        {
+          "brief": "Subscribe to ``framing.model.loaded``.",
+          "example": "",
+          "kind": "method",
+          "name": "on_model_loaded",
+          "params": [
+            [
+              "callback",
+              "Callable[[dict], None]",
+              "required",
+              ""
+            ]
+          ],
+          "returns": "None",
+          "signature": "evoto.framing.on_model_loaded(callback: Callable[[dict], None]) -> None"
+        },
+        {
+          "brief": "Release the local framing model and free its memory.",
+          "example": "",
+          "kind": "method",
+          "name": "unload_model",
+          "params": [
+            [
+              "timeout",
+              "float",
+              "30.0",
+              "RPC timeout in seconds."
+            ]
+          ],
+          "returns": "A :class:`FramingModelState` with ``status`` back to ``unloaded``, ``ready`` False and ``accepted`` True when an active model lease was released. Both ``model_folder`` and ``error_message`` are empty strings, including on repeated unloads.",
+          "signature": "evoto.framing.unload_model(*, timeout: float = 30.0) -> FramingModelState"
+        },
+        {
+          "brief": "Block until the given framing task ends, then return its final state.",
+          "example": "",
+          "kind": "method",
+          "name": "wait_for_detect",
+          "params": [
+            [
+              "task_id",
+              "str",
+              "required",
+              "Task returned by :meth:`detect`."
+            ],
+            [
+              "include_results",
+              "bool",
+              "True",
+              "Fetch the per-image rows for the returned state."
+            ],
+            [
+              "on_image",
+              "Callable[[FramingImageResult], None] | None",
+              "None",
+              "Optional callback invoked with each image's :class:`FramingImageResult` the moment that image is classified, so results can be consumed while the task is still running. Only rows of *this* task are delivered. Runs on the SDK event thread, so keep it cheap."
+            ],
+            [
+              "on_progress",
+              "Callable[[dict], None] | None",
+              "None",
+              "Optional callback invoked with the raw ``framing.detect.progress`` payload, which also carries the running counters and ``framing_counts``."
+            ],
+            [
+              "timeout",
+              "float",
+              "3600.0",
+              "Maximum seconds to wait. Detection cost scales with image count, so raise this for large projects."
+            ]
+          ],
+          "returns": "The :class:`FramingTaskState` in its terminal form, so ``status`` is ``completed`` or ``canceled`` - a whole-task failure raises instead. A ``canceled`` task still carries everything classified before the stop.",
+          "signature": "evoto.framing.wait_for_detect(task_id: str, *, include_results: bool = True, on_image: Callable[[FramingImageResult], None] | None = None, on_progress: Callable[[dict], None] | None = None, timeout: float = 3600.0) -> FramingTaskState"
+        },
+        {
+          "brief": "Prepare the framing model if needed and block until it is ready.",
+          "example": "",
+          "kind": "method",
+          "name": "wait_for_model",
+          "params": [
+            [
+              "model_folder",
+              "str | None",
+              "None",
+              "Model resource path. Omit to use the host default."
+            ],
+            [
+              "timeout",
+              "float",
+              "300.0",
+              "Maximum seconds to wait for the model to become ready."
+            ]
+          ],
+          "returns": "A :class:`FramingModelState` with ``status`` ``ready`` and ``ready`` True, since any other outcome raises instead of returning.",
+          "signature": "evoto.framing.wait_for_model(*, model_folder: str | None = None, timeout: float = 300.0) -> FramingModelState"
+        }
+      ],
+      "subtitle": "Load the framing detect model asynchronously, then classify library images into full_body, partial_body, close_up or unassigned buckets. Reached as ``evoto.framing``.",
+      "title": "FramingAPI - Standalone Shot-Framing Detection"
+    },
     "ImageAPI": {
       "demo_key": "project_image_demo",
       "import_path": "evoto.image",
@@ -2651,6 +3051,80 @@
       "import_path": "evoto.preset",
       "methods": [
         {
+          "brief": "Apply an ordered list of presets sequentially to current-project images.",
+          "example": "",
+          "kind": "method",
+          "name": "apply_presets",
+          "params": [
+            [
+              "suit_ids",
+              "list[str]",
+              "required",
+              "Non-empty ordered list of preset suit ExtendIds."
+            ],
+            [
+              "imageIds",
+              "list[int]",
+              "required",
+              "Image IDs loaded in the current project."
+            ],
+            [
+              "render",
+              "bool",
+              "True",
+              "Trigger rendering pipeline after applying (default True)."
+            ],
+            [
+              "mode",
+              "str | PresetApplyMode",
+              "PresetApplyMode.REPLACE",
+              "Base effect handling before the first preset in ``suit_ids``: * :attr:`PresetApplyMode.REPLACE` (``\"replace\"``, default): clears each image's existing effects before ``suit_ids[0]``, then overlays ``suit_ids[1:]`` in order. * :attr:`PresetApplyMode.OVERLAY` (``\"overlay\"``): keeps each image's existing effects and overlays ``suit_ids[0:]`` in order on top."
+            ]
+          ],
+          "returns": "``{\"success\": True, \"appliedCount\": N}``",
+          "signature": "evoto.preset.apply_presets(suit_ids: list[str], imageIds: list[int], render: bool = True, mode: str | PresetApplyMode = PresetApplyMode.REPLACE) -> dict"
+        },
+        {
+          "brief": "Prepare and apply an ordered list of presets without blocking the caller.",
+          "example": "",
+          "kind": "method",
+          "name": "apply_presets_async",
+          "params": [
+            [
+              "suit_ids",
+              "list[str]",
+              "required",
+              "Non-empty ordered list of preset suit ExtendIds."
+            ],
+            [
+              "imageIds",
+              "list[int]",
+              "required",
+              "Image IDs loaded in the current project."
+            ],
+            [
+              "callback",
+              "Callable[[Any, ReplyStatus], None]",
+              "required",
+              "Called as ``callback(result, status)`` when preparation and sequential application complete."
+            ],
+            [
+              "timeout",
+              "float",
+              "120.0",
+              "Maximum seconds to wait for the final reply."
+            ],
+            [
+              "mode",
+              "str | PresetApplyMode",
+              "PresetApplyMode.REPLACE",
+              ":attr:`PresetApplyMode.REPLACE` (``\"replace\"``, default) to clear existing effects before ``suit_ids[0]`` and stack the remaining presets in order, or :attr:`PresetApplyMode.OVERLAY` (``\"overlay\"``) to stack every preset in ``suit_ids`` onto each image's current effects."
+            ]
+          ],
+          "returns": "Request ID string (matching ``status.request_id`` in the callback).",
+          "signature": "evoto.preset.apply_presets_async(suit_ids: list[str], imageIds: list[int], callback: Callable[[Any, ReplyStatus], None], timeout: float = 120.0, mode: str | PresetApplyMode = PresetApplyMode.REPLACE) -> str"
+        },
+        {
           "brief": "Apply preset to specific images by image ID.",
           "example": "matches = evoto.preset.find_by_name(\"Soft Light\")\nsuit_id = next(\n    item[\"id\"] for item in matches\n    if item[\"className\"] == \"Portrait\"\n)\n\n# Prepare this ID with ensure_ready_async() and wait for success\n# before using the synchronous apply method.\nevoto.preset.apply_to_image(\n    suit_id,\n    imageIds=[101, 202],\n)",
           "kind": "method",
@@ -2673,10 +3147,16 @@
               "bool",
               "True",
               "If True (default), trigger the rendering pipeline so the effect is visible immediately. If False, the effect is applied without immediately triggering render."
+            ],
+            [
+              "mode",
+              "str | PresetApplyMode",
+              "PresetApplyMode.REPLACE",
+              "Application mode, either :attr:`PresetApplyMode.REPLACE` (``\"replace\"``, default) to discard existing effects before applying the preset, or :attr:`PresetApplyMode.OVERLAY` (``\"overlay\"``) to merge the preset onto each image's current effects. ``\"overlay\"`` requires the target images to be loaded in the current project (returns ``412`` otherwise)."
             ]
           ],
-          "returns": "``{\"success\": True, \"appliedCount\": N}`` Important: Preset updates can change the suit ID. Resolve the current ``suit_id`` with :meth:`find_by_name` before applying instead of relying on a long-lived stored ID. This synchronous method does not prepare missing preset details. Call :meth:`ensure_ready_async` first and wait for a successful callback before applying. Dispatch this blocking call back to the application or worker thread; do not invoke it directly on the SDK callback thread.",
-          "signature": "evoto.preset.apply_to_image(suit_id: str, imageIds: list[int], render: bool = True) -> dict"
+          "returns": "``{\"success\": True, \"appliedCount\": N}``",
+          "signature": "evoto.preset.apply_to_image(suit_id: str, imageIds: list[int], render: bool = True, mode: str | PresetApplyMode = PresetApplyMode.REPLACE) -> dict"
         },
         {
           "brief": "Prepare and apply a preset without blocking the caller.",
@@ -2707,10 +3187,16 @@
               "float",
               "120.0",
               "Maximum seconds to wait for the final reply."
+            ],
+            [
+              "mode",
+              "str | PresetApplyMode",
+              "PresetApplyMode.REPLACE",
+              "Application mode, either :attr:`PresetApplyMode.REPLACE` (``\"replace\"``, default) to replace existing effects, or :attr:`PresetApplyMode.OVERLAY` (``\"overlay\"``) to merge onto each image's current effects. ``\"overlay\"`` requires target images loaded in the current project."
             ]
           ],
-          "returns": "A string request ID returned immediately after the request is queued. The same value is available as ``status.request_id`` when the callback runs and can be passed to ``evoto.host.cancel_request``. Result payload: The callback receives ``result`` as a dict on success: * ``success`` (bool): Always ``True`` for a successful reply. * ``appliedCount`` (int): Number of images actually updated. This is ``0`` when none of the supplied image IDs resolve to an applicable image. * ``downloaded`` (bool): Whether this request downloaded missing preset details before applying the preset. ``False`` means the preset was already ready locally; it does not indicate failure. For a successful reply, ``status.is_success`` is ``True``, ``status.is_timeout`` is ``False``, ``status.error_code`` is ``0``, and ``status.error_message`` is empty. Error handling: For a host error, ``result`` is ``None``, ``status.is_success`` and ``status.is_timeout`` are ``False``, and ``status.error_code`` / ``status.error_message`` describe the error. An unknown or stale ``suit_id`` is reported with error code ``404``. For a timeout, ``result`` is ``None``, ``status.is_success`` is ``False``, and ``status.is_timeout`` is ``True``. ``status.elapsed_ms`` reports the time until completion or timeout in both cases. Callback delivery: Successful host replies and host errors usually invoke the callback on the SDK receiver thread. Timeouts invoke it on the SDK timer thread. A local send failure invokes it immediately on the thread calling this method, potentially before this method returns. Marshal to the appropriate application thread before touching thread-affine state such as GUI objects. Important: Preset updates can change the suit ID. Resolve the current ``suit_id`` with :meth:`find_by_name` close to the time of application instead of relying on a long-lived stored ID. This method automatically downloads missing preset details before applying. Cancellation: If ``evoto.host.cancel_request(request_id)`` returns ``True``, the callback runs locally with ``result`` set to ``None``, ``status.is_success`` and ``status.is_timeout`` set to ``False``, and cancellation described by ``status.error_message``. The callback runs synchronously on the thread calling ``cancel_request``. A later host reply is ignored. Cancellation does not stop host-side download or application.",
-          "signature": "evoto.preset.apply_to_image_async(suit_id: str, imageIds: list[int], callback: Callable[[Any, ReplyStatus], None], timeout: float = 120.0) -> str"
+          "returns": "A string request ID returned immediately after the request is queued. The same value is available as ``status.request_id`` when the callback runs and can be passed to ``evoto.host.cancel_request``. Result payload: The callback receives ``result`` as a dict on success: * ``success`` (bool): Always ``True`` for a successful reply. * ``appliedCount`` (int): Number of images actually updated. This is ``0`` when none of the supplied image IDs resolve to an applicable image. * ``downloaded`` (bool): Whether this request downloaded missing preset details before applying the preset. ``False`` means the preset was already ready locally; it does not indicate failure. For a successful reply, ``status.is_success`` is ``True``, ``status.is_timeout`` is ``False``, ``status.error_code`` is ``0``, and ``status.error_message`` is empty. Error handling: For a host error, ``result`` is ``None``, ``status.is_success`` and ``status.is_timeout`` are ``False``, and ``status.error_code`` / ``status.error_message`` describe the error. An unknown or stale ``suit_id`` is reported with error code ``404``; an ``\"overlay\"`` call targeting images not loaded in the current project is reported with error code ``412``. For a timeout, ``result`` is ``None``, ``status.is_success`` is ``False``, and ``status.is_timeout`` is ``True``. ``status.elapsed_ms`` reports the time until completion or timeout in both cases. Callback delivery: Successful host replies and host errors usually invoke the callback on the SDK receiver thread. Timeouts invoke it on the SDK timer thread. A local send failure invokes it immediately on the thread calling this method, potentially before this method returns. Marshal to the appropriate application thread before touching thread-affine state such as GUI objects. Important: Preset updates can change the suit ID. Resolve the current ``suit_id`` with :meth:`find_by_name` close to the time of application instead of relying on a long-lived stored ID. This method automatically downloads missing preset details before applying. Cancellation: If ``evoto.host.cancel_request(request_id)`` returns ``True``, the callback runs locally with ``result`` set to ``None``, ``status.is_success`` and ``status.is_timeout`` set to ``False``, and cancellation described by ``status.error_message``. The callback runs synchronously on the thread calling ``cancel_request``. A later host reply is ignored. Cancellation does not stop host-side download or application.",
+          "signature": "evoto.preset.apply_to_image_async(suit_id: str, imageIds: list[int], callback: Callable[[Any, ReplyStatus], None], timeout: float = 120.0, mode: str | PresetApplyMode = PresetApplyMode.REPLACE) -> str"
         },
         {
           "brief": "Ensure preset suits are downloaded and ready before later use.",
@@ -2793,9 +3279,31 @@
           ],
           "returns": "``{\"success\": True, \"appliedCount\": N}``",
           "signature": "evoto.preset.reset(imageIds: list[int], render: bool = True) -> dict"
+        },
+        {
+          "brief": "Application mode when applying one or more presets to images. Values: REPLACE, OVERLAY",
+          "example": "",
+          "kind": "enum",
+          "name": "PresetApplyMode",
+          "params": [
+            [
+              "REPLACE",
+              "str",
+              "'replace'",
+              "Application mode when applying one or more presets to images."
+            ],
+            [
+              "OVERLAY",
+              "str",
+              "'overlay'",
+              "Application mode when applying one or more presets to images."
+            ]
+          ],
+          "returns": "",
+          "signature": "class PresetApplyMode(str)"
         }
       ],
-      "subtitle": "Apply / reset preset suits on selected images. Reached as ``evoto.preset``.",
+      "subtitle": "Apply, overlay, stack, or reset preset suits on images. Reached as ``evoto.preset``.",
       "title": "PresetAPI - Preset Management"
     },
     "ProjectAPI": {
@@ -4592,7 +5100,8 @@
     "LibraryAPI",
     "CullingAPI",
     "EditAPI",
-    "FaceAPI"
+    "FaceAPI",
+    "FramingAPI"
   ],
   "SIDEBAR_DISPLAY_NAMES": {
     "CullingAPI": "Culling",
@@ -4600,6 +5109,7 @@
     "ExportAPI": "Export",
     "ExportOptions": "Export Options",
     "FaceAPI": "Face Detect",
+    "FramingAPI": "Framing Detect",
     "ImageAPI": "Image",
     "LibraryAPI": "Library",
     "MetadataAPI": "Metadata",
@@ -4694,7 +5204,8 @@
         "LibraryAPI",
         "CullingAPI",
         "EditAPI",
-        "FaceAPI"
+        "FaceAPI",
+        "FramingAPI"
       ],
       "label": "Automation"
     }

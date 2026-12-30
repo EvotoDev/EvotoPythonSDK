@@ -40,14 +40,24 @@ evoto.shutdown()
 
     [:octicons-arrow-right-24: Browse guides](guides/threading-model.md)
 
+-   :material-delete-outline: __Deleting images and projects__
+
+    ---
+
+    What each delete mode does to the image record, the cache and the
+    original file, how to wait until a deletion is done, and how to delete
+    images automatically after an export.
+
+    [:octicons-arrow-right-24: Read before you delete](guides/deleting-images.md)
+
 -   :material-code-braces: __Python API__
 
     ---
 
     Auto-generated reference for `evoto.project`, `evoto.image`,
     `evoto.preset`, `evoto.export`, `evoto.watcher`, `evoto.user`,
-    `evoto.metadata`, `evoto.library`, `evoto.culling`, `evoto.edit`, and
-    the low-level `evoto.host` handle.
+    `evoto.metadata`, `evoto.library`, `evoto.culling`, `evoto.edit`,
+    `evoto.face`, `evoto.framing`, and the low-level `evoto.host` handle.
 
     [:octicons-arrow-right-24: Python reference](api/index.md)
 

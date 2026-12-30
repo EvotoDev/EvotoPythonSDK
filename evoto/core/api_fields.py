@@ -255,6 +255,7 @@ class PresetField:
     IMAGE_IDS = "imageIds"
     APPLIED_COUNT = "appliedCount"
     RENDER = "render"
+    MODE = "mode"
     READY_SUIT_IDS = "readySuitIds"
     DOWNLOADED = "downloaded"
 
@@ -645,6 +646,74 @@ class FaceGenderValue:
 
 class FaceFailReasonValue:
     """face.detect per-image ``reason`` values on a failed row.
+
+    A missing original file, an empty path and a detector error are all
+    reported as ``status="failed"`` on that image; the task skips it and
+    carries on. ``reason`` tells the three cases apart.
+    """
+    PATH_EMPTY = "path_empty"
+    FILE_NOT_FOUND = "file_not_found"
+    DETECT_FAILED = "detect_failed"
+
+
+class FramingField:
+    """framing.* fields."""
+    PROJECT_ID = "project_id"
+    IMAGE_ID = "image_id"
+    IMAGE_IDS = "image_ids"
+    USE_CURRENT_PROJECT = "use_current_project"
+    MODEL_FOLDER = "model_folder"
+    AUTO_LOAD_MODEL = "auto_load_model"
+    TASK_ID = "task_id"
+    ACCEPTED = "accepted"
+    READY = "ready"
+    STATUS = "status"
+    SUCCESS = "success"
+    REASON = "reason"
+    ERROR_MESSAGE = "error_message"
+    ABSOLUTE_PATH = "absolute_path"
+    FRAMING = "framing"
+    FRAMING_COUNTS = "framing_counts"
+    RESULT = "result"
+    RESULTS = "results"
+    ELAPSED_MS = "elapsed_ms"
+    PROGRESS = "progress"
+    TOTAL = "total"
+    COMPLETED_COUNT = "completed_count"
+    REQUESTED_COUNT = "requested_count"
+    SUCCESS_COUNT = "success_count"
+    FAILED_COUNT = "failed_count"
+    INCLUDE_RESULTS = "include_results"
+    CANCEL_REQUESTED = "cancel_requested"
+
+
+class FramingModelStatusValue:
+    """framing.modelStatus / framing.model.* ``status`` values."""
+    UNLOADED = "unloaded"
+    LOADING = "loading"
+    READY = "ready"
+    FAILED = "failed"
+
+
+class FramingTypeValue:
+    """framing.detect per-image ``framing`` bucket values."""
+    FULL_BODY = "full_body"
+    PARTIAL_BODY = "partial_body"
+    CLOSE_UP = "close_up"
+    UNASSIGNED = "unassigned"
+
+
+class FramingTaskStateValue:
+    """framing.detect task-level ``status`` values."""
+    STARTED = "started"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELED = "canceled"
+
+
+class FramingFailReasonValue:
+    """framing.detect per-image ``reason`` values on a failed row.
 
     A missing original file, an empty path and a detector error are all
     reported as ``status="failed"`` on that image; the task skips it and

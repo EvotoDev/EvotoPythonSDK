@@ -109,7 +109,7 @@ SDK_MODULES: list[dict] = [
         "qualifier": "evoto.preset",
         "title": "PresetAPI - Preset Management",
         "subtitle": (
-            "Apply / reset preset suits on selected images. "
+            "Apply, overlay, stack, or reset preset suits on images. "
             "Reached as ``evoto.preset``."
         ),
         "import_path": "evoto.preset",
@@ -241,6 +241,20 @@ SDK_MODULES: list[dict] = [
         "import_path": "evoto.face",
         "demo_key": "face_detect_demo",
     },
+    {
+        "key": "FramingAPI",
+        "kind": "module",
+        "module": "evoto.framing",
+        "qualifier": "evoto.framing",
+        "title": "FramingAPI - Standalone Shot-Framing Detection",
+        "subtitle": (
+            "Load the framing detect model asynchronously, then classify "
+            "library images into full_body, partial_body, close_up or "
+            "unassigned buckets. Reached as ``evoto.framing``."
+        ),
+        "import_path": "evoto.framing",
+        "demo_key": "framing_detect_demo",
+    },
 ]
 
 # ---------------------------------------------------------------------------
@@ -260,7 +274,14 @@ WORKFLOW_GROUPS: list[dict] = [
     {"items": ["UserAPI"]},
     {
         "label": "Automation",
-        "items": ["MetadataAPI", "LibraryAPI", "CullingAPI", "EditAPI", "FaceAPI"],
+        "items": [
+            "MetadataAPI",
+            "LibraryAPI",
+            "CullingAPI",
+            "EditAPI",
+            "FaceAPI",
+            "FramingAPI",
+        ],
     },
 ]
 
@@ -283,6 +304,7 @@ SIDEBAR_DISPLAY_NAMES: dict[str, str] = {
     "CullingAPI": "Culling",
     "EditAPI": "Edit",
     "FaceAPI": "Face Detect",
+    "FramingAPI": "Framing Detect",
 }
 
 # ---------------------------------------------------------------------------

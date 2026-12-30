@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Starting with 3.0.1, each release names the Evoto desktop version it is built
 for.
 
+## [3.0.2] - 2026-12-30
+
+Evoto version: 8.2.0 (build 400 or later)
+
+Earlier builds, including earlier 8.2.0 builds, do not have the features
+below. What happens there is noted for each one.
+
+### Added
+
+- `evoto.framing`, a local detector that sorts library images by how much of
+  the person they show: `full_body`, `partial_body`, `close_up`, or
+  `unassigned` when nobody is recognized. It runs without network requests or
+  credits. Start a task with `detect()` for a list of images or a whole
+  project, then follow it through events, `detect_status()` or
+  `wait_for_detect()`, or stop it with `cancel_detect()`. Earlier builds reject
+  these calls with `ApiError` code `404`.
+- Preset overlay. `evoto.preset.apply_to_image()` and
+  `evoto.preset.apply_to_image_async()` accept
+  `mode=evoto.PresetApplyMode.OVERLAY`, which merges the preset onto an
+  image's current effects instead of replacing them. The default is still
+  `PresetApplyMode.REPLACE`. The images must be loaded in the current project;
+  otherwise the host returns error code `412`. **Earlier builds ignore `mode`
+  and replace the existing effects**, so check the Evoto build before relying
+  on it.
+- `evoto.preset.apply_presets()` and `evoto.preset.apply_presets_async()`,
+  which apply several presets to images in the current project in the order
+  given. Earlier builds reject these calls with error code `400`.
+- A framing detection example in `demo/framing_detect_demo`, and overlay and
+  multi-preset options in `demo/preset_demo`.
+- A guide, `docs/guides/deleting-images.md`: what each way of deleting images
+  and projects does to the image record, the cache and the original file, how
+  to wait until a deletion is done, and how to delete images after an export.
+
 ## [3.0.1] - 2026-10-29
 
 Evoto version: 8.1.0

@@ -48,6 +48,7 @@ DEMO_REGISTRY = {
     "culling_demo":       "demo/culling_demo/main.py",
     "edit_recipe_demo":   "demo/edit_recipe_demo/main.py",
     "face_detect_demo":   "demo/face_detect_demo/main.py",
+    "framing_detect_demo": "demo/framing_detect_demo/main.py",
 }
 
 

@@ -34,7 +34,7 @@ from typing import Callable
 
 from .project import ProjectAPI as _ProjectAPI
 from .image import ImageAPI as _ImageAPI, ImageInfo
-from .preset import PresetAPI as _PresetAPI
+from .preset import PresetAPI as _PresetAPI, PresetApplyMode
 from .export import ExportAPI as _ExportAPI
 from .watcher import WatcherAPI as _WatcherAPI, ExportStatus, TimeUnit
 from .user import UserAPI as _UserAPI, UserInfo
@@ -48,6 +48,13 @@ from .face import (
     FaceImageResult,
     FaceModelState,
     FaceTaskState,
+)
+from .framing import (
+    FramingAPI as _FramingAPI,
+    FramingCounts,
+    FramingImageResult,
+    FramingModelState,
+    FramingTaskState,
 )
 from .export_options import (
     ExportOptions,
@@ -81,6 +88,7 @@ library = _LibraryAPI(_client)
 culling = _CullingAPI(_client)
 edit = _EditAPI(_client)
 face = _FaceAPI(_client)
+framing = _FramingAPI(_client)
 
 
 # ---------------------------------------------------------------------------
@@ -387,6 +395,7 @@ __all__ = [
     "culling",
     "edit",
     "face",
+    "framing",
     # --- Lifecycle / tasks / events / logging ---
     "task",
     "connect",
@@ -406,6 +415,11 @@ __all__ = [
     "FaceTaskState",
     "DetectedFace",
     "FaceImageResult",
+    "FramingCounts",
+    "FramingModelState",
+    "FramingTaskState",
+    "FramingImageResult",
+    "PresetApplyMode",
     "FileResource",
     "ImageResource",
     "ReplyStatus",

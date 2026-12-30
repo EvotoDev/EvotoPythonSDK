@@ -90,6 +90,8 @@ troubleshooting snippet.
 
 ## What to read next
 
+- [Deleting images and projects](guides/deleting-images.md) - what
+  each delete mode removes, and how to delete images after an export.
 - [Threading model](guides/threading-model.md) - which thread your
   `on_*` callback runs on, and why you must marshal Qt updates with
   a queued signal.

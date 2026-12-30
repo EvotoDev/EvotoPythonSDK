@@ -156,7 +156,66 @@ request_id = evoto.preset.ensure_ready_async(
 )
 ```
 
+## Replace vs overlay and multi-preset stacking
+
+By default, every preset application method runs in `PresetApplyMode.REPLACE`
+(`"replace"`), discarding each target image's prior adjustments before applying
+the requested preset. Pass `mode=evoto.PresetApplyMode.OVERLAY` (or
+`mode="overlay"`) to merge incoming preset adjustments onto each image's
+current effects on a field-by-field basis.
+
+For ordered multi-preset workflows on images loaded in the current project, use
+`apply_presets_async(suit_ids, imageIds, callback, mode=...)` or
+`apply_presets(suit_ids, imageIds, mode=...)`:
+
+- `mode="replace"` (default): clears existing effects before `suit_ids[0]`,
+  then overlays `suit_ids[1:]` in exact order (`A -> B -> C`).
+- `mode="overlay"`: preserves existing effects on each image and overlays every
+  preset in `suit_ids` in exact order (`existing -> A -> B -> C`).
+
+Preset overlay (`mode="overlay"`) and multi-preset stacking require the target
+images to be loaded in the current project. Targeting images outside the
+current project returns host error code `412`.
+
+```python
+import evoto
+from evoto import PresetApplyMode
+
+
+def resolve_id(name: str, class_name: str) -> str:
+    matches = evoto.preset.find_by_name(name)
+    return next(
+        item["id"] for item in matches if item["className"] == class_name
+    )
+
+
+portrait_id = resolve_id("Clean Skin", "Portrait")
+tone_id = resolve_id("Warm Film", "Color")
+
+# Option 1: Single-preset overlay onto existing effects
+evoto.preset.apply_to_image_async(
+    tone_id,
+    imageIds=[101, 102],
+    callback=lambda result, status: print(result, status),
+    mode=PresetApplyMode.OVERLAY,
+)
+
+# Option 2: Ordered multi-preset stack (clear prior effects, then portrait -> tone)
+evoto.preset.apply_presets_async(
+    [portrait_id, tone_id],
+    imageIds=[101, 102],
+    callback=lambda result, status: print(result, status),
+    mode=PresetApplyMode.REPLACE,
+)
+```
+
 ::: evoto.preset.PresetAPI
+    options:
+      heading_level: 2
+      show_root_heading: true
+      show_root_toc_entry: true
+
+::: evoto.preset.PresetApplyMode
     options:
       heading_level: 2
       show_root_heading: true

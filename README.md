@@ -108,6 +108,23 @@ print(final_state)
 evoto.shutdown()
 ```
 
+### Delete Images
+
+```python
+import evoto
+from evoto.core.api_fields import DeleteMode
+
+evoto.connect()
+# RECYCLE (default) can be restored in Evoto. REMOVE also clears the cache and
+# keeps the original file. TRASH also moves the original to the system Trash.
+evoto.image.delete([456], delete_mode=DeleteMode.RECYCLE)
+evoto.shutdown()
+```
+
+> **Read [Deleting Images and Projects](docs/guides/deleting-images.md) before
+> you delete anything.** It explains what each mode removes, how to wait until a
+> deletion is done, and how to delete images automatically after an export.
+
 ## Documentation
 
 This repository includes:

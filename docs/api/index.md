@@ -20,6 +20,7 @@ and dive in.
 | [`evoto.culling`](culling.md) | Culling status, results, faces, and clusters | `evoto.culling.status()`, `evoto.culling.list_results()` |
 | [`evoto.edit`](edit.md) | Edit summaries and guarded workflows | `evoto.edit.status(project_id)`, `evoto.edit.sync_from()` |
 | [`evoto.face`](face.md) | Standalone face detection: box, age, gender, glasses | `evoto.face.wait_for_model()`, `evoto.face.detect()` |
+| [`evoto.framing`](framing.md) | Standalone local shot-framing detection: full-body, partial-body, close-up | `evoto.framing.wait_for_model()`, `evoto.framing.detect()` |
 | [`evoto.host`](host.md) | Low-level RPC, host-process discovery, host-process control | `evoto.host.call()`, `evoto.host.discover_host()`, `evoto.host.quit()` |
 
 ## Top-level façade

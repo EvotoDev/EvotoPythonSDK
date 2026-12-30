@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """Preset host helpers."""
 
+from enum import Enum
 from typing import Any, Callable
 
 from .core.api_commands import PresetCmd
@@ -10,8 +11,58 @@ from .core.api_fields import PresetField, Field
 from .core._internal.exceptions import ApiError, ReplyStatus
 
 
+class PresetApplyMode(str, Enum):
+    """Application mode when applying one or more presets to images.
+
+    Values are strings and can be passed directly or via enum members::
+
+        PresetApplyMode.REPLACE          # "replace" (default)
+        PresetApplyMode.OVERLAY          # "overlay"
+        PresetApplyMode.OVERLAY == "overlay"  # True
+    """
+
+    REPLACE = "replace"
+    OVERLAY = "overlay"
+
+
+def _normalize_apply_mode(mode: str | PresetApplyMode) -> str:
+    if isinstance(mode, PresetApplyMode):
+        return mode.value
+    if isinstance(mode, str):
+        normalized = mode.strip()
+        if normalized in (PresetApplyMode.REPLACE.value, PresetApplyMode.OVERLAY.value):
+            return normalized
+    raise ApiError(
+        ApiErrorCode.BAD_REQUEST,
+        "mode must be 'replace' or 'overlay'",
+    )
+
+
+def _normalize_suit_ids(suit_ids: list[str]) -> list[str]:
+    if not isinstance(suit_ids, (list, tuple)) or not suit_ids:
+        raise ApiError(
+            ApiErrorCode.BAD_REQUEST,
+            "suit_ids must be a non-empty list of preset suit ID strings",
+        )
+    normalized: list[str] = []
+    for item in suit_ids:
+        if not isinstance(item, str):
+            raise ApiError(
+                ApiErrorCode.BAD_REQUEST,
+                "suit_ids must contain only strings",
+            )
+        trimmed = item.strip()
+        if not trimmed:
+            raise ApiError(
+                ApiErrorCode.BAD_REQUEST,
+                "suit_ids must not contain empty values",
+            )
+        normalized.append(trimmed)
+    return normalized
+
+
 class PresetAPI:
-    """List / apply / reset presets."""
+    """List / apply / stack / reset presets."""
 
     def __init__(self, client):
         self._client = client
@@ -114,6 +165,7 @@ class PresetAPI:
         suit_id: str,
         imageIds: list[int],
         render: bool = True,
+        mode: str | PresetApplyMode = PresetApplyMode.REPLACE,
     ) -> dict:
         """Apply preset to specific images by image ID.
 
@@ -126,9 +178,20 @@ class PresetAPI:
             render: If True (default), trigger the rendering pipeline so
                 the effect is visible immediately. If False, the effect is
                 applied without immediately triggering render.
+            mode: Application mode, either :attr:`PresetApplyMode.REPLACE`
+                (``"replace"``, default) to discard existing effects before
+                applying the preset, or :attr:`PresetApplyMode.OVERLAY`
+                (``"overlay"``) to merge the preset onto each image's current
+                effects. ``"overlay"`` requires the target images to be loaded
+                in the current project (returns ``412`` otherwise).
 
         Returns:
             ``{"success": True, "appliedCount": N}``
+
+        Raises:
+            ApiError: ``400`` when parameters or ``mode`` are invalid, ``412``
+                when ``mode="overlay"`` targets images outside the loaded
+                current project or when preset details are not prepared locally.
 
         Important:
             Preset updates can change the suit ID. Resolve the current
@@ -139,11 +202,14 @@ class PresetAPI:
             Dispatch this blocking call back to the application or worker
             thread; do not invoke it directly on the SDK callback thread.
         """
-        params = {
+        mode_val = _normalize_apply_mode(mode)
+        params: dict[str, Any] = {
             PresetField.SUIT_ID: suit_id,
             PresetField.RENDER: render,
             PresetField.IMAGE_IDS: imageIds,
         }
+        if mode_val != PresetApplyMode.REPLACE.value:
+            params[PresetField.MODE] = mode_val
         return self._client.call(PresetCmd.APPLY_TO_IMAGE, params)
 
     def apply_to_image_async(
@@ -152,13 +218,15 @@ class PresetAPI:
         imageIds: list[int],
         callback: Callable[[Any, ReplyStatus], None],
         timeout: float = 120.0,
+        mode: str | PresetApplyMode = PresetApplyMode.REPLACE,
     ) -> str:
         """Prepare and apply a preset without blocking the caller.
 
         The host verifies the suit ID, downloads missing preset details, and
         applies the preset before delivering the callback. Images in the
-        current project are refreshed automatically; images outside the
-        current project are updated without refreshing the current gallery.
+        current project are refreshed automatically; in ``"replace"`` mode,
+        images outside the current project are updated without refreshing the
+        current gallery.
 
         Args:
             suit_id: Current preset suit ExtendId to prepare and apply. Preset
@@ -170,6 +238,11 @@ class PresetAPI:
                 that callbacks run on a fixed thread; see Callback delivery
                 below.
             timeout: Maximum seconds to wait for the final reply.
+            mode: Application mode, either :attr:`PresetApplyMode.REPLACE`
+                (``"replace"``, default) to replace existing effects, or
+                :attr:`PresetApplyMode.OVERLAY` (``"overlay"``) to merge onto
+                each image's current effects. ``"overlay"`` requires target
+                images loaded in the current project.
 
         Returns:
             A string request ID returned immediately after the request is
@@ -197,10 +270,11 @@ class PresetAPI:
             and ``status.is_timeout`` are ``False``, and
             ``status.error_code`` / ``status.error_message`` describe the
             error. An unknown or stale ``suit_id`` is reported with error code
-            ``404``. For a timeout, ``result`` is ``None``,
-            ``status.is_success`` is ``False``, and ``status.is_timeout`` is
-            ``True``. ``status.elapsed_ms`` reports the time until completion
-            or timeout in both cases.
+            ``404``; an ``"overlay"`` call targeting images not loaded in the
+            current project is reported with error code ``412``. For a timeout,
+            ``result`` is ``None``, ``status.is_success`` is ``False``, and
+            ``status.is_timeout`` is ``True``. ``status.elapsed_ms`` reports
+            the time until completion or timeout in both cases.
 
         Callback delivery:
             Successful host replies and host errors usually invoke the
@@ -226,9 +300,112 @@ class PresetAPI:
             ``cancel_request``. A later host reply is ignored. Cancellation
             does not stop host-side download or application.
         """
-        params = {
+        mode_val = _normalize_apply_mode(mode)
+        params: dict[str, Any] = {
             PresetField.SUIT_ID: suit_id,
             PresetField.IMAGE_IDS: imageIds,
+        }
+        if mode_val != PresetApplyMode.REPLACE.value:
+            params[PresetField.MODE] = mode_val
+        return self._client.call_async(
+            PresetCmd.APPLY_TO_IMAGE_ASYNC,
+            params,
+            callback,
+            timeout,
+        )
+
+    def apply_presets(
+        self,
+        suit_ids: list[str],
+        imageIds: list[int],
+        render: bool = True,
+        mode: str | PresetApplyMode = PresetApplyMode.REPLACE,
+    ) -> dict:
+        """Apply an ordered list of presets sequentially to current-project images.
+
+        Presets are applied in the exact order given in ``suit_ids`` so later
+        presets override overlapping fields while preserving non-overlapping
+        adjustments from earlier presets.
+
+        Args:
+            suit_ids: Non-empty ordered list of preset suit ExtendIds.
+            imageIds: Image IDs loaded in the current project.
+            render: Trigger rendering pipeline after applying (default True).
+            mode: Base effect handling before the first preset in ``suit_ids``:
+
+                * :attr:`PresetApplyMode.REPLACE` (``"replace"``, default):
+                  clears each image's existing effects before ``suit_ids[0]``,
+                  then overlays ``suit_ids[1:]`` in order.
+                * :attr:`PresetApplyMode.OVERLAY` (``"overlay"``): keeps each
+                  image's existing effects and overlays ``suit_ids[0:]`` in
+                  order on top.
+
+        Returns:
+            ``{"success": True, "appliedCount": N}``
+
+        Raises:
+            ApiError: ``400`` when ``suit_ids``, ``imageIds``, or ``mode`` are
+                invalid; ``412`` when target images are not loaded in the
+                current project or when any preset suit has not been prepared
+                locally via :meth:`ensure_ready_async`.
+
+        Important:
+            Resolve current suit IDs with :meth:`find_by_name` close to
+            application time, and call :meth:`ensure_ready_async` first when
+            any preset may still need downloading. Do not call this blocking
+            method on the SDK callback thread.
+        """
+        normalized_ids = _normalize_suit_ids(suit_ids)
+        mode_val = _normalize_apply_mode(mode)
+        params: dict[str, Any] = {
+            PresetField.SUIT_IDS: normalized_ids,
+            PresetField.RENDER: render,
+            PresetField.IMAGE_IDS: imageIds,
+            PresetField.MODE: mode_val,
+        }
+        return self._client.call(PresetCmd.APPLY_TO_IMAGE, params)
+
+    def apply_presets_async(
+        self,
+        suit_ids: list[str],
+        imageIds: list[int],
+        callback: Callable[[Any, ReplyStatus], None],
+        timeout: float = 120.0,
+        mode: str | PresetApplyMode = PresetApplyMode.REPLACE,
+    ) -> str:
+        """Prepare and apply an ordered list of presets without blocking the caller.
+
+        The host validates and downloads any missing details for all suits in
+        ``suit_ids`` first, then applies them sequentially in exact order to
+        images loaded in the current project before invoking ``callback``.
+
+        Args:
+            suit_ids: Non-empty ordered list of preset suit ExtendIds.
+            imageIds: Image IDs loaded in the current project.
+            callback: Called as ``callback(result, status)`` when preparation
+                and sequential application complete.
+            timeout: Maximum seconds to wait for the final reply.
+            mode: :attr:`PresetApplyMode.REPLACE` (``"replace"``, default) to
+                clear existing effects before ``suit_ids[0]`` and stack the
+                remaining presets in order, or :attr:`PresetApplyMode.OVERLAY`
+                (``"overlay"``) to stack every preset in ``suit_ids`` onto each
+                image's current effects.
+
+        Returns:
+            Request ID string (matching ``status.request_id`` in the callback).
+
+        Raises:
+            ApiError: ``400`` synchronously when ``suit_ids`` or ``mode`` are
+                invalid locally. Host-side ``404`` (unknown suit ID) and
+                ``412`` (images not loaded in current project) are delivered
+                through ``status`` in ``callback``.
+        """
+        normalized_ids = _normalize_suit_ids(suit_ids)
+        mode_val = _normalize_apply_mode(mode)
+        params: dict[str, Any] = {
+            PresetField.SUIT_IDS: normalized_ids,
+            PresetField.IMAGE_IDS: imageIds,
+            PresetField.MODE: mode_val,
         }
         return self._client.call_async(
             PresetCmd.APPLY_TO_IMAGE_ASYNC,
